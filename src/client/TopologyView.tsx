@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Button, IconChevronDownOutlineRegular, IconDownloadOutlineRegular, Menu, MenuItemButton } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { PluginNode, Rankdir, RenderFormat, TopologyAnalysis, UnresolvedKind } from '../types.ts'
+import type { PluginNode, PluginState, Rankdir, RenderFormat, TopologyAnalysis, UnresolvedKind } from '../types.ts'
+import { STATE_SEVERITY, worstState } from '../state.ts'
 import type { SnapshotSelectorHook } from '@deepseek-ai/dsh-client-ui-slots'
 import type { PluginTopologyLocaleKey } from './locales.ts'
 import {
@@ -125,8 +126,9 @@ function unresolvedRows(analysis: TopologyAnalysis): readonly UnresolvedRow[] {
         reasons: [],
       }
       groups.set(dep.plugin, group)
-    } else if (KIND_RANK[dep.kind] < KIND_RANK[group.kind]) {
-      group.kind = dep.kind
+    } else {
+      if (KIND_RANK[dep.kind] < KIND_RANK[group.kind]) group.kind = dep.kind
+      group.state = worstState([group.state as PluginState, dep.state])
     }
     group.reasons.push(dep.service)
   }

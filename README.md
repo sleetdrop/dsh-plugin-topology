@@ -13,7 +13,7 @@ One installable bundle ships three surfaces:
 - **host tool** (`@sleetdrop/dsh-plugin-topology/tool`): the model-facing
   `graph_render` tool, registering on `ctx.tools`.
 - **browser surface** (`dsh.client`): a global page reachable from the sidebar's
-  panel list that renders the graph, metrics, legend, resolved/idle dependency log,
+  panel list that renders the graph, metrics, legend, unresolved/idle dependency log,
   and pan/zoom + format downloads.
 
 ## Install
@@ -198,6 +198,12 @@ version is the current release, and rows below it came from a compat branch.
 
 ## Known Limitations
 
+- **Idle classification is heuristic.** A PENDING fiber is reported as `idle`
+  when its owning plugin (Loader entry, else Cordis runtime) already has an
+  ACTIVE instance elsewhere. That is exactly the optional-service follower
+  shape (`ctx.inject(["execHosts"], …)`), but a genuinely broken per-scope
+  mount of a plugin that also runs globally would be reported as idle rather
+  than waiting.
 - This plugin deliberately reads Cordis internals (`root.registry`,
   `root.reflect.store`, fiber fields) to observe the live assembly itself —
   that is the point of the project, and those internal surfaces are not part of

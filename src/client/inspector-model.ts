@@ -11,6 +11,9 @@
 
 import type { NeighborInfo } from './TopologyGraphView.tsx'
 import type { PluginNode, PluginState, TopologyAnalysis } from '../types.ts'
+import { STATE_SEVERITY, worstState } from '../state.ts'
+
+export { worstState } from '../state.ts'
 
 /** The subset of the analysis the inspector actually reads. */
 export interface InspectorAnalysis {
@@ -28,28 +31,11 @@ export interface RowView {
   readonly idle: number
 }
 
-/** Most-broken-first ordering; ties fall back to the display label. */
-const STATE_RANK: Record<PluginState, number> = {
-  FAILED: 0,
-  PENDING: 1,
-  LOADING: 2,
-  ACTIVE: 3,
-  UNLOADING: 4,
-  DISPOSED: 5,
-}
-
 /** Build an npm registry URL from a source specifier, or null for local paths. */
 export function npmUrl(source: string | undefined): string | null {
   if (source === undefined) return null
   if (source.startsWith('/') || source.startsWith('.') || source.includes(':\\')) return null
   return `https://www.npmjs.com/package/${encodeURIComponent(source)}`
-}
-
-/** The worst lifecycle state in a group, so a broken instance is never hidden. */
-export function worstState(states: readonly PluginState[]): PluginState {
-  if (states.includes('FAILED')) return 'FAILED'
-  if (states.includes('PENDING')) return 'PENDING'
-  return states[0] ?? 'ACTIVE'
 }
 
 /**
@@ -122,7 +108,7 @@ export function buildRows(rows: readonly NeighborInfo[], analysis: InspectorAnal
       const resolved = resolveNode(neighbor.dotId, neighbor.label, analysis)
       return { neighbor, state: resolved.node.state, unresolved: resolved.unresolved, idle: resolved.idle }
     })
-    .sort((a, b) => STATE_RANK[a.state] - STATE_RANK[b.state] || a.neighbor.label.localeCompare(b.neighbor.label))
+    .sort((a, b) => STATE_SEVERITY[a.state] - STATE_SEVERITY[b.state] || a.neighbor.label.localeCompare(b.neighbor.label))
 }
 
 /** Case-insensitive local filter over neighbor names and mediating services. */

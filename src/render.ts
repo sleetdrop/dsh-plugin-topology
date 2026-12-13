@@ -171,8 +171,9 @@ function classifyUnresolved(analysis: TopologyAnalysis): { problems: Set<string>
  * Every plugin label carries its short id in brackets (same-named plugins stay
  * distinguishable). The SVG renders only the connected ("live") plugins; plugins
  * with no dependency edges are surfaced by the client as a side list so they
- * never stretch the layout. Plugins with an unresolved dependency get a red
- * stroke.
+ * never stretch the layout. Plugins with a real gap (missing/waiting) get a
+ * red stroke; idle scoped mounts (optional-service followers) get a dashed
+ * neutral one.
  */
 export function renderDot(analysis: TopologyAnalysis, rankdir: Rankdir, palette: DotPalette = LIGHT_PALETTE): string {
   const { problems, idle } = classifyUnresolved(analysis)

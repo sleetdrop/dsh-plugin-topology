@@ -332,7 +332,8 @@ export function NodeInspector({
             <span className={missing.every(row => row.kind === 'idle') ? `${css.missingTitle} ${css.missingTitleIdle}` : css.missingTitle}>
               {missing.every(row => row.kind === 'idle')
                 ? `${t('idleServices')} · ${missing.length}`
-                : `! ${t('missingServices')} · ${missing.filter(row => row.kind !== 'idle').length}`}
+                : `! ${t('missingServices')} · ${missing.filter(row => row.kind !== 'idle').length}`
+                  + (missing.some(row => row.kind === 'idle') ? ` · ${t('idleServices')} · ${missing.filter(row => row.kind === 'idle').length}` : '')}
             </span>
           </div>
           <div className={css.missingList}>
