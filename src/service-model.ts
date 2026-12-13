@@ -127,6 +127,16 @@ export function inspectService(analysis: TopologyAnalysis, id: string): ServiceI
   }
 }
 
+/** Display severity order; lower ranks are worse. Matches the inspector model. */
+const STATE_SEVERITY: Record<PluginState, number> = {
+  FAILED: 0,
+  PENDING: 1,
+  LOADING: 2,
+  ACTIVE: 3,
+  UNLOADING: 4,
+  DISPOSED: 5,
+}
+
 /** The unresolved injects of a selected node (merged members included). */
 export function missingServices(
   analysis: TopologyAnalysis,
@@ -145,6 +155,9 @@ export function missingServices(
     const existing = groups.get(key)
     if (existing !== undefined) {
       existing.count += 1
+      // Same service and kind across merged instances may still differ in
+      // state; keep the worst so a FAILED member is never hidden.
+      if (STATE_SEVERITY[dep.state] < STATE_SEVERITY[existing.state]) existing.state = dep.state
       continue
     }
     groups.set(key, { plugin, service: dep.service, state: dep.state, kind: dep.kind, count: 1 })

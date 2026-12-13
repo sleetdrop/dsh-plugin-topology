@@ -152,6 +152,23 @@ describe('missingServices', () => {
     assert.equal(idle?.kind, 'idle')
     assert.equal(idle?.count, 2)
   })
+
+  it('keeps the worst state when merging the same service across members', () => {
+    const mixed: TopologyAnalysis = {
+      ...analysis,
+      graph: {
+        ...analysis.graph,
+        unresolved: [
+          { plugin: 'p:20', service: 'missing-a', state: 'ACTIVE', kind: 'missing' },
+          { plugin: 'p:30', service: 'missing-a', state: 'FAILED', kind: 'missing' },
+        ],
+      },
+    }
+    const rows = missingServices(mixed, ['p:20', 'p:30'])
+    assert.equal(rows.length, 1)
+    assert.equal(rows[0]?.state, 'FAILED')
+    assert.equal(rows[0]?.count, 2)
+  })
 })
 
 describe('diagnose', () => {
