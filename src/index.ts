@@ -135,8 +135,13 @@ export class PluginTopologyService extends TypertRemoteService {
     const entryName = (fiber: Fiber): string | undefined =>
       (fiber as unknown as { entry?: { options?: { name?: string } } }).entry?.options?.name
     const ownerIdentity = (fiber: Fiber): object | string => {
+      // The walk must terminate: a fiber's parent chain ends at the root fiber,
+      // whose parent context points back at itself. Without the visited set an
+      // unnamed fiber spins forever here and blocks the host event loop.
+      const seen = new Set<Fiber>()
       let current: Fiber | null = fiber
-      while (current !== null) {
+      while (current !== null && !seen.has(current)) {
+        seen.add(current)
         // A Loader entry names the module that owns this fiber; its anonymous
         // followers inherit that module identity.
         const name = entryName(current)

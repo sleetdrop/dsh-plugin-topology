@@ -81,6 +81,15 @@ describe('PluginTopologyService.snapshot', () => {
     assert.equal(blocked?.state, 'PENDING')
   })
 
+  it('terminates owner lookup for an unnamed plugin (root fiber cycle)', async () => {
+    const ctx = await setup()
+    await ctx.plugin({ inject: ['never'], apply() {} })
+
+    const graph = ctx.pluginTopology.snapshot()
+    const blocked = graph.unresolved.find(dep => dep.service === 'never')
+    assert.equal(blocked?.kind, 'waiting')
+  })
+
   it('classifies an optional-service follower of a running plugin as idle', async () => {
     const ctx = await setup()
     await ctx.plugin({
