@@ -17,6 +17,7 @@ export type PluginTopologyLocaleKey =
   | 'metricPlugins'
   | 'metricDependencies'
   | 'metricUnresolved'
+  | 'metricIdle'
   | 'metricDensity'
   | 'metricWeakComponents'
   | 'metricDiameter'
@@ -25,8 +26,13 @@ export type PluginTopologyLocaleKey =
   | 'unresolvedPlugin'
   | 'unresolvedService'
   | 'unresolvedState'
+  | 'unresolvedKind'
+  | 'kindMissing'
+  | 'kindWaiting'
+  | 'kindIdle'
   | 'legendLabel'
   | 'legendUnresolved'
+  | 'legendIdle'
   | 'legendIsolated'
   | 'legendId'
   | 'popoverClose'
@@ -34,6 +40,7 @@ export type PluginTopologyLocaleKey =
   | 'popoverOutgoing'
   | 'popoverIncoming'
   | 'popoverUnresolved'
+  | 'popoverIdle'
   | 'dependencies'
   | 'dependents'
   | 'via'
@@ -77,6 +84,8 @@ export type PluginTopologyLocaleKey =
   | 'serviceNoConsumers'
   | 'missingServices'
   | 'missingServiceNoProvider'
+  | 'missingServiceWaiting'
+  | 'missingServiceIdle'
   | 'startupOrder'
   | 'startupSelected'
   | 'startupDependency'
@@ -99,6 +108,7 @@ export const en: Record<PluginTopologyLocaleKey, string> = {
   metricPlugins: 'Plugins',
   metricDependencies: 'Dependencies',
   metricUnresolved: 'Unresolved dependencies',
+  metricIdle: 'Idle mounts',
   metricDensity: 'Coupling density',
   metricWeakComponents: 'Disconnected parts',
   metricDiameter: 'Deepest dependency chain',
@@ -107,8 +117,13 @@ export const en: Record<PluginTopologyLocaleKey, string> = {
   unresolvedPlugin: 'Plugin',
   unresolvedService: 'Missing service',
   unresolvedState: 'State',
+  unresolvedKind: 'Status',
+  kindMissing: 'missing',
+  kindWaiting: 'waiting',
+  kindIdle: 'idle',
   legendLabel: 'Legend',
   legendUnresolved: 'Unresolved dependency',
+  legendIdle: 'Idle mount (optional service)',
   legendIsolated: 'Isolated plugin',
   legendId: 'm, n are instance creation ordinals in this run',
   popoverClose: 'Close',
@@ -116,6 +131,7 @@ export const en: Record<PluginTopologyLocaleKey, string> = {
   popoverOutgoing: 'Highlight outgoing dependencies',
   popoverIncoming: 'Highlight incoming dependents',
   popoverUnresolved: 'unresolved',
+  popoverIdle: 'idle',
   dependencies: 'Dependencies',
   dependents: 'Dependents',
   via: 'via',
@@ -157,8 +173,10 @@ export const en: Record<PluginTopologyLocaleKey, string> = {
   serviceMissing: 'Service not found in the current graph',
   serviceNoProviders: 'No provider',
   serviceNoConsumers: 'No consumer',
-  missingServices: 'Missing services',
+  missingServices: 'Unresolved services',
   missingServiceNoProvider: 'no provider',
+  missingServiceWaiting: 'not running',
+  missingServiceIdle: 'idle mount',
   startupOrder: 'Startup order',
   startupSelected: 'selected',
   startupDependency: 'dependency',
@@ -182,6 +200,7 @@ export const zh: Record<PluginTopologyLocaleKey, string> = {
   metricPlugins: '插件数',
   metricDependencies: '依赖数',
   metricUnresolved: '未解析依赖',
+  metricIdle: '空闲挂载',
   metricDensity: '耦合密度',
   metricWeakComponents: '不相连的部分',
   metricDiameter: '最深依赖链',
@@ -190,8 +209,13 @@ export const zh: Record<PluginTopologyLocaleKey, string> = {
   unresolvedPlugin: '插件',
   unresolvedService: '缺失服务',
   unresolvedState: '状态',
+  unresolvedKind: '类别',
+  kindMissing: '缺失',
+  kindWaiting: '等待中',
+  kindIdle: '空闲',
   legendLabel: '图例',
   legendUnresolved: '存在未解析依赖',
+  legendIdle: '空闲挂载（可选服务）',
   legendIsolated: '孤立插件（无依赖边）',
   legendId: 'm、n 为本次运行内的实例创建序号',
   popoverClose: '关闭',
@@ -199,6 +223,7 @@ export const zh: Record<PluginTopologyLocaleKey, string> = {
   popoverOutgoing: '高亮它依赖的插件',
   popoverIncoming: '高亮依赖它的插件',
   popoverUnresolved: '未解析',
+  popoverIdle: '空闲挂载',
   dependencies: '依赖',
   dependents: '被依赖',
   via: '经由',
@@ -240,8 +265,10 @@ export const zh: Record<PluginTopologyLocaleKey, string> = {
   serviceMissing: '当前图中找不到该服务',
   serviceNoProviders: '没有 provider',
   serviceNoConsumers: '没有 consumer',
-  missingServices: '缺失服务',
+  missingServices: '未解析服务',
   missingServiceNoProvider: '无 provider',
+  missingServiceWaiting: '未运行',
+  missingServiceIdle: '空闲挂载',
   startupOrder: '创建顺序',
   startupSelected: '选中',
   startupDependency: '依赖',

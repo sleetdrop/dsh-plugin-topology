@@ -22,7 +22,10 @@ export interface InspectorAnalysis {
 export interface RowView {
   readonly neighbor: NeighborInfo
   readonly state: PluginState
+  /** Real gaps (missing/waiting), the red signal. */
   readonly unresolved: number
+  /** Idle scoped mounts whose plugin runs elsewhere; informational. */
+  readonly idle: number
 }
 
 /** Most-broken-first ordering; ties fall back to the display label. */
@@ -56,7 +59,10 @@ export function worstState(states: readonly PluginState[]): PluginState {
  */
 export interface ResolvedNode {
   readonly node: PluginNode
+  /** Real gaps (missing/waiting), the red signal. */
   readonly unresolved: number
+  /** Idle scoped mounts whose plugin runs elsewhere; informational. */
+  readonly idle: number
   /** Actual snapshot instances behind the drawn node; drives timeline + missing services. */
   readonly members: readonly PluginNode[]
 }
@@ -68,9 +74,11 @@ export function resolveNode(
 ): ResolvedNode {
   const direct = analysis.collapsed.nodes.find(node => node.id === dotId)
   if (direct !== undefined) {
+    const own = analysis.graph.unresolved.filter(dep => dep.plugin === dotId)
     return {
       node: direct,
-      unresolved: analysis.graph.unresolved.filter(dep => dep.plugin === dotId).length,
+      unresolved: own.filter(dep => dep.kind !== 'idle').length,
+      idle: own.filter(dep => dep.kind === 'idle').length,
       members: [direct],
     }
   }
@@ -101,11 +109,10 @@ export function resolveNode(
     inject: [],
     ...(source === undefined ? {} : { source }),
   }
-  const unresolved = members.reduce(
-    (total, member) => total + analysis.graph.unresolved.filter(dep => dep.plugin === member.id).length,
-    0,
-  )
-  return { node, unresolved, members }
+  const own = members.flatMap(member => analysis.graph.unresolved.filter(dep => dep.plugin === member.id))
+  const unresolved = own.filter(dep => dep.kind !== 'idle').length
+  const idle = own.filter(dep => dep.kind === 'idle').length
+  return { node, unresolved, idle, members }
 }
 
 /** Resolve and order both directions once per render. */
@@ -113,7 +120,7 @@ export function buildRows(rows: readonly NeighborInfo[], analysis: InspectorAnal
   return rows
     .map((neighbor) => {
       const resolved = resolveNode(neighbor.dotId, neighbor.label, analysis)
-      return { neighbor, state: resolved.node.state, unresolved: resolved.unresolved }
+      return { neighbor, state: resolved.node.state, unresolved: resolved.unresolved, idle: resolved.idle }
     })
     .sort((a, b) => STATE_RANK[a.state] - STATE_RANK[b.state] || a.neighbor.label.localeCompare(b.neighbor.label))
 }

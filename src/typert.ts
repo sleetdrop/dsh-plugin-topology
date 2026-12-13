@@ -48,6 +48,7 @@ const topologyGraphSchema = z.object({
     'plugin': z.string().readonly(),
     'service': z.string().readonly(),
     'state': pluginStateSchema.readonly(),
+    'kind': z.union([z.literal('waiting'), z.literal('idle'), z.literal('missing')]).readonly(),
   })).readonly(),
 })
 

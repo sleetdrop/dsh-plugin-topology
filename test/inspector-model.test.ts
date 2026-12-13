@@ -40,8 +40,8 @@ const analysis: InspectorAnalysis = {
   },
   graph: {
     unresolved: [
-      { plugin: 'p:2', service: 'missing-a', state: 'FAILED' },
-      { plugin: 'p:3', service: 'missing-b', state: 'PENDING' },
+      { plugin: 'p:2', service: 'missing-a', state: 'FAILED', kind: 'missing' },
+      { plugin: 'p:3', service: 'missing-b', state: 'PENDING', kind: 'waiting' },
     ],
   },
 }
@@ -63,6 +63,21 @@ describe('resolveNode', () => {
     assert.equal(node.state, 'FAILED')
     assert.equal(node.source, '@scope/beta')
     assert.equal(unresolved, 2)
+  })
+
+  it('counts idle scoped mounts separately from real gaps', () => {
+    const withIdle: InspectorAnalysis = {
+      collapsed: analysis.collapsed,
+      graph: {
+        unresolved: [
+          ...analysis.graph.unresolved,
+          { plugin: 'p:1', service: 'execHosts', state: 'PENDING', kind: 'idle' },
+        ],
+      },
+    }
+    const { unresolved, idle } = resolveNode('p:1', 'Alpha', withIdle)
+    assert.equal(unresolved, 0)
+    assert.equal(idle, 1)
   })
 
   it('uses the whole same-name group when the rendered ordinal list is truncated', () => {

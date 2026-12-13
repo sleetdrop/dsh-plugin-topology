@@ -328,3 +328,27 @@
   min-width: 0;
   min-height: 0;
 }
+
+.legendIdleBox {
+  width: 12px;
+  height: 12px;
+  border: 1px dashed var(--dsw-alias-label-caption, #adb2b8);
+  border-radius: 50%;
+  background: var(--dsw-alias-bg-layer-2, #ffffff);
+}
+
+.unresolvedRowIdle td {
+  color: var(--dsw-alias-label-secondary, #61666b);
+}
+
+.kindMissing {
+  color: var(--dsw-alias-state-error-primary, #ec1313);
+}
+
+.kindWaiting {
+  color: var(--dsw-alias-state-error-secondary, #f25a5a);
+}
+
+.kindIdle {
+  color: var(--dsw-alias-label-caption, #adb2b8);
+}

@@ -65,6 +65,21 @@ describe('PluginTopologyService.snapshot', () => {
     assert.ok(orphan)
     assert.ok(graph.unresolved.some(dep => dep.plugin === orphan!.id && dep.service === 'never'))
   })
+
+  it('does not treat a same-named distinct plugin as idle', async () => {
+    const ctx = await setup()
+    await ctx.plugin(AlphaService)
+    // Two different plugins sharing the display name `twin`: the first is
+    // ACTIVE, the second is blocked on a missing service. Identity is the
+    // Cordis runtime, so the blocked twin is `waiting`, not `idle`.
+    await ctx.plugin({ name: 'twin', inject: ['alpha'], apply() {} })
+    await ctx.plugin({ name: 'twin', inject: ['never'], apply() {} })
+
+    const graph = ctx.pluginTopology.snapshot()
+    const blocked = graph.unresolved.find(dep => dep.service === 'never')
+    assert.equal(blocked?.kind, 'waiting')
+    assert.equal(blocked?.state, 'PENDING')
+  })
 })
 
 describe('PluginTopologyService.analyze + render', () => {

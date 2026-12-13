@@ -57,6 +57,18 @@ export interface TopologyEdge {
   readonly service: string
 }
 
+/**
+ * Why a declared inject has no provider at snapshot time.
+ *
+ * `waiting` and `idle` are lifecycle states, not failures: a PENDING fiber
+ * waits for a service (optional-service followers use `ctx.inject` for this).
+ * `idle` means the same plugin already runs an ACTIVE instance elsewhere, so
+ * the waiting fiber is a scoped mount (an agent preset, an execution-host
+ * follower) that starts only when its scope needs it. `missing` is the real
+ * defect: an ACTIVE or FAILED fiber whose provider is absent.
+ */
+export type UnresolvedKind = 'waiting' | 'idle' | 'missing'
+
 /** A declared inject with no resolvable provider at snapshot time. */
 export interface UnresolvedDependency {
   /** Plugin node id that declared the dependency. */
@@ -65,6 +77,8 @@ export interface UnresolvedDependency {
   readonly service: string
   /** Plugin lifecycle state at snapshot time. */
   readonly state: PluginState
+  /** Whether this is a real gap, a not-running feature, or an idle scoped mount. */
+  readonly kind: UnresolvedKind
 }
 
 /** A point-in-time snapshot of the runtime plugin topology. */

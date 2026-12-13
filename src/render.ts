@@ -10,7 +10,7 @@
  * @module @sleetdrop/dsh-plugin-topology/render
  */
 
-import type { GraphMetrics, PluginNode, PluginState, Rankdir, TopologyAnalysis } from './types.ts'
+import type { GraphMetrics, PluginNode, PluginState, Rankdir, TopologyAnalysis, TopologyGraph } from './types.ts'
 
 /** Color palette for DOT rendering, keyed by theme. */
 export interface DotPalette {
@@ -107,6 +107,8 @@ export interface NodeLinkGraph {
   readonly nodes: NodeLinkNode[]
   readonly edges: NodeLinkEdge[]
   readonly graph: GraphMetrics
+  /** Dependencies with no provider, classified as waiting, idle or missing. */
+  readonly unresolved: TopologyGraph['unresolved']
 }
 
 /** Merge the collapsed graph and its metrics into a node-link document. */
@@ -138,6 +140,7 @@ export function nodeLink(analysis: TopologyAnalysis): NodeLinkGraph {
     nodes,
     edges,
     graph: analysis.graphMetrics,
+    unresolved: analysis.graph.unresolved,
   }
 }
 
@@ -151,6 +154,17 @@ function escapeDot(value: string): string {
   return value.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\n/g, '\\n')
 }
 
+/** Plugin ids whose missing service is a defect (missing/waiting), and idle scoped mounts. */
+function classifyUnresolved(analysis: TopologyAnalysis): { problems: Set<string>; idle: Set<string> } {
+  const problems = new Set<string>()
+  const idle = new Set<string>()
+  for (const dep of analysis.graph.unresolved) {
+    if (dep.kind === 'idle') idle.add(dep.plugin)
+    else problems.add(dep.plugin)
+  }
+  return { problems, idle }
+}
+
 /**
  * Serialize the collapsed graph as Graphviz DOT source.
  *
@@ -161,7 +175,7 @@ function escapeDot(value: string): string {
  * stroke.
  */
 export function renderDot(analysis: TopologyAnalysis, rankdir: Rankdir, palette: DotPalette = LIGHT_PALETTE): string {
-  const unresolvedIds = new Set(analysis.graph.unresolved.map(dep => dep.plugin))
+  const { problems, idle } = classifyUnresolved(analysis)
   const nodes = analysis.collapsed.nodes
   const ROOT_ID = 'p:0'
 
@@ -173,7 +187,7 @@ export function renderDot(analysis: TopologyAnalysis, rankdir: Rankdir, palette:
     degree.set(edge.target, (degree.get(edge.target) ?? 0) + 1)
   }
   const live = nodes.filter(node => node.id === ROOT_ID || (degree.get(node.id) ?? 0) > 0)
-  const merged = mergeByName(live, unresolvedIds)
+  const merged = mergeByName(live, problems, idle)
 
   const lines: string[] = [
     'digraph plugin_topology {',
@@ -186,8 +200,12 @@ export function renderDot(analysis: TopologyAnalysis, rankdir: Rankdir, palette:
     `  edge [color="${palette.edgeStroke}", penwidth=0.8, arrowsize=0.55, fontname="Helvetica", fontsize=7, fontcolor="${palette.edgeFont}"];`,
   ]
   for (const node of merged.nodes) {
-    const stroke = node.unresolved ? `, color="${palette.errorStroke}", fontcolor="${palette.errorFont}", penwidth=1.5` : ''
-    lines.push(`  "${node.id}" [id="node-${node.id}", label="${mergedLabel(node)}"${stroke}];`)
+    const style = node.unresolved
+      ? `, color="${palette.errorStroke}", fontcolor="${palette.errorFont}", penwidth=1.5`
+      : node.idle
+        ? `, style="filled,dashed", fontcolor="${palette.edgeFont}"`
+        : ''
+    lines.push(`  "${node.id}" [id="node-${node.id}", label="${mergedLabel(node)}"${style}];`)
   }
   const seen = new Set<string>()
   for (const edge of analysis.collapsed.edges) {
@@ -209,10 +227,11 @@ interface MergedNode {
   /** The unique ids of every merged instance, e.g. `[1,9,23]`. */
   readonly ids: readonly string[]
   readonly unresolved: boolean
+  readonly idle: boolean
 }
 
 /** Group plugins by display name so same-named instances become one node. */
-function mergeByName(nodes: readonly PluginNode[], unresolvedIds: ReadonlySet<string>): {
+function mergeByName(nodes: readonly PluginNode[], problemIds: ReadonlySet<string>, idleIds: ReadonlySet<string>): {
   nodes: readonly MergedNode[]
   byOriginalId: ReadonlyMap<string, string>
 } {
@@ -234,11 +253,17 @@ function mergeByName(nodes: readonly PluginNode[], unresolvedIds: ReadonlySet<st
       const single = group[0]
       if (single === undefined) continue
       byOriginalId.set(single.id, single.id)
-      out.push({ id: single.id, label, ids, unresolved: unresolvedIds.has(single.id) })
+      out.push({ id: single.id, label, ids, unresolved: problemIds.has(single.id), idle: idleIds.has(single.id) })
     } else {
       const id = `m:${groupIndex++}`
       for (const node of group) byOriginalId.set(node.id, id)
-      out.push({ id, label, ids, unresolved: group.some(node => unresolvedIds.has(node.id)) })
+      out.push({
+        id,
+        label,
+        ids,
+        unresolved: group.some(node => problemIds.has(node.id)),
+        idle: group.some(node => idleIds.has(node.id)),
+      })
     }
   }
   return { nodes: out, byOriginalId }
@@ -263,7 +288,8 @@ export function isolatedNodes(analysis: TopologyAnalysis): readonly PluginNode[]
 /** Serialize the isolated plugins as a standalone dashed-cluster DOT graph. */
 export function renderIsolatedDot(analysis: TopologyAnalysis, rankdir: Rankdir, palette: DotPalette = LIGHT_PALETTE): string {
   const isolated = isolatedNodes(analysis)
-  const merged = mergeByName(isolated, new Set<string>())
+  const { problems, idle } = classifyUnresolved(analysis)
+  const merged = mergeByName(isolated, problems, idle)
   const lines: string[] = [
     'digraph plugin_topology_isolated {',
     `  rankdir=${rankdir};`,
@@ -277,7 +303,10 @@ export function renderIsolatedDot(analysis: TopologyAnalysis, rankdir: Rankdir, 
     '    rank=same;',
   ]
   for (const node of merged.nodes) {
-    lines.push(`    "${node.id}" [id="node-${node.id}", label="${mergedLabel(node)}"];`)
+    const style = node.unresolved
+      ? `, color="${palette.errorStroke}", fontcolor="${palette.errorFont}", penwidth=1.5`
+      : node.idle ? `, style="filled,dashed", fontcolor="${palette.edgeFont}"` : ''
+    lines.push(`    "${node.id}" [id="node-${node.id}", label="${mergedLabel(node)}"${style}];`)
   }
   lines.push('  }')
   lines.push('}')
@@ -296,7 +325,7 @@ function instanceLabel(node: PluginNode): string {
  * is an internal layout tradeoff and is not exposed here.
  */
 export function renderCompleteDot(analysis: TopologyAnalysis, rankdir: Rankdir, palette: DotPalette = LIGHT_PALETTE): string {
-  const unresolvedIds = new Set(analysis.graph.unresolved.map(dep => dep.plugin))
+  const { problems: unresolvedIds, idle: idleIds } = classifyUnresolved(analysis)
   const isolated = isolatedNodes(analysis)
   const isolatedIds = new Set(isolated.map(node => node.id))
   const lines: string[] = [
@@ -311,7 +340,9 @@ export function renderCompleteDot(analysis: TopologyAnalysis, rankdir: Rankdir, 
   ]
   for (const node of analysis.collapsed.nodes) {
     if (isolatedIds.has(node.id)) continue
-    const stroke = unresolvedIds.has(node.id) ? `, color="${palette.errorStroke}", fontcolor="${palette.errorFont}", penwidth=1.5` : ''
+    const stroke = unresolvedIds.has(node.id)
+      ? `, color="${palette.errorStroke}", fontcolor="${palette.errorFont}", penwidth=1.5`
+      : idleIds.has(node.id) ? `, style="filled,dashed", fontcolor="${palette.edgeFont}"` : ''
     lines.push(`  "${node.id}" [id="node-${node.id}", label="${instanceLabel(node)}"${stroke}];`)
   }
   for (const edge of analysis.collapsed.edges) {
@@ -323,7 +354,10 @@ export function renderCompleteDot(analysis: TopologyAnalysis, rankdir: Rankdir, 
     lines.push(`    style="rounded,dashed"; fillcolor="${palette.clusterFill}"; color="${palette.clusterStroke}"; fontsize=9; fontcolor="${palette.nodeFont}";`)
     lines.push('    rank=same;')
     for (const node of isolated) {
-      lines.push(`    "${node.id}" [id="node-${node.id}", label="${instanceLabel(node)}"];`)
+      const stroke = unresolvedIds.has(node.id)
+        ? `, color="${palette.errorStroke}", fontcolor="${palette.errorFont}", penwidth=1.5`
+        : idleIds.has(node.id) ? `, style="filled,dashed"` : ''
+      lines.push(`    "${node.id}" [id="node-${node.id}", label="${instanceLabel(node)}"${stroke}];`)
     }
     lines.push('  }')
   }
