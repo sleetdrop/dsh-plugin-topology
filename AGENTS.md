@@ -160,7 +160,8 @@ Walk all six and **report what you actually checked**, before running
    compatibility table). CI is the authoritative run; local green is
    necessary, not sufficient.
 6. **Smoke test** — `dsh --profile pt-test --no-open --port 0`, then wait for
-   the user's confirmation.
+   the user's confirmation and stop the instance when done: one left running
+   keeps a session lock.
 
 Only after 1–6 are reported: release commit on a `release/vX.Y.Z` branch → PR
 → squash-merge → tag the merged commit → push the tag. Publishing follows
@@ -188,3 +189,11 @@ separately, by hand.
   audits every `var(--dsw-*)` in `src/client/*.css` against the pinned
   `@deepseek-ai/dsh-client-ui-theme`; the theme covers both light and dark.
   Bump that devDependency with the other DSH packages on upgrade.
+- **A session reports "open elsewhere" with no other window.** A desktop host
+  can outlive the app that started it and keep the kernel `flock` on that
+  session's `session.lock`: the window is gone, the process is not. On macOS
+  and Linux, `lsof | grep session.lock` names the holder, and a holder whose
+  parent is no longer the running app is a leftover to stop. Never delete
+  `session.lock` — the lock is kernel state and the file is incidental. This is
+  an upstream defect in the desktop host, not something this repository
+  creates.
