@@ -92,6 +92,29 @@ environmental (profile mismatch is the first suspect); red → patch release.
 Audit every in-line drift below even when nothing broke — that is the
 evidence the next "is rc.N validated?" question needs.
 
+## Lifecycle states and optional-service followers
+
+`snapshot()` records every fiber's lifecycle state. Since the execution-host
+work, DSH's tool plugins follow the optional `execHosts` service with
+`ctx.inject(["execHosts"], …)`: each preset/agent scope mounts one such
+follower, and it stays PENDING until that scope needs an execution host. Those
+followers are a normal state, not a broken dependency — the tool itself keeps
+running through its ACTIVE instance.
+
+0.10.0 therefore classifies every unresolved inject instead of counting them
+all as failures:
+
+| Kind | Meaning |
+| --- | --- |
+| `missing` | an ACTIVE/FAILED fiber whose provider is absent — a real gap |
+| `waiting` | a PENDING/LOADING plugin with no ACTIVE instance — not running |
+| `idle` | a PENDING scoped mount whose owning plugin (Loader entry, else Cordis runtime) already runs elsewhere — an optional-service follower |
+
+DISPOSED/UNLOADING fibers are ignored. A merged render node aggregates its
+members' rows by service and kind. The identity rule and its one known blind
+spot (a globally running plugin with a genuinely broken scoped mount reads as
+`idle`) are recorded in README "Known Limitations".
+
 ## Historical Breakages
 
 | From → To | What Broke | How It Was Fixed |
