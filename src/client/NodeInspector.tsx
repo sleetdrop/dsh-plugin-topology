@@ -327,14 +327,18 @@ export function NodeInspector({
         </div>
       </header>
       {missing.length > 0 ? (
-        <div className={css.missing}>
+        <div className={missing.every(row => row.kind === 'idle') ? `${css.missing} ${css.missingIdle}` : css.missing}>
           <div className={css.missingHeader}>
-            <span className={css.missingTitle}>! {t('missingServices')} · {missing.length}</span>
+            <span className={missing.every(row => row.kind === 'idle') ? `${css.missingTitle} ${css.missingTitleIdle}` : css.missingTitle}>
+              {missing.every(row => row.kind === 'idle')
+                ? `${t('idleServices')} · ${missing.length}`
+                : `! ${t('missingServices')} · ${missing.filter(row => row.kind !== 'idle').length}`}
+            </span>
           </div>
           <div className={css.missingList}>
             {missing.map(row => (
-              <div className={row.kind === 'idle' ? `${css.missingRow} ${css.missingRowIdle}` : css.missingRow} key={`${row.plugin.id}:${row.service}`}>
-                <span className={css.missingName}>{row.service}</span>
+              <div className={row.kind === 'idle' ? `${css.missingRow} ${css.missingRowIdle}` : css.missingRow} key={`${row.kind}:${row.service}`}>
+                <span className={css.missingName}>{row.service}{row.count > 1 ? ` ×${row.count}` : ''}</span>
                 <span className={stateBadgeClass(row.state)}>{row.state}</span>
                 <span className={css.missingHint}>
                   {t(row.kind === 'missing' ? 'missingServiceNoProvider' : row.kind === 'waiting' ? 'missingServiceWaiting' : 'missingServiceIdle')}
