@@ -308,7 +308,7 @@ function applyHighlight(
  * does not own; the exported SVG string itself stays free of listeners.
  */
 function SvgCanvas({ canvasRef, svg, alt, fitted, view, selectedKey, selectedDotId, direction, hoveredDotId, serviceHighlight }: {
-  canvasRef: RefObject<HTMLDivElement>
+  canvasRef: RefObject<HTMLDivElement | null>
   svg: string
   alt: string
   fitted: boolean

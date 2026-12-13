@@ -115,6 +115,7 @@ the row for `package.json`'s version and verifies the sentence, the
 | `0.9.0` | `0.2.1-rc.2` | … |
 | `0.9.1` | `0.2.2-rc.1` | … |
 | `0.9.2` | `0.2.1-rc.5` | compat branch re-validation; rc.2→rc.5 delta was additive |
+| `0.9.3` | `0.3.0-rc.1` | 0.3 line bump; cordis 4.2 (`ctx[Context.root]`), React 19 client |
 
 Users pick the row whose target matches their harness. The peer range of a
 release is line-shaped (`^` of the target rc), so an unlisted rc of the same

@@ -135,13 +135,13 @@ version on their own schedule, independent of which DSH release it targets.
 The table below maps each plugin version to the DSH release it was validated
 against, so pick the plugin version whose target DSH matches your harness.
 
-Current release targets DeepSeek Harness `0.2.2-rc.1`; the `peerDependencies`
-pin the client packages and `@deepseek-ai/cordis@^4.1.0` the snapshot reads
+Current release targets DeepSeek Harness `0.3.0-rc.1`; the `peerDependencies`
+pin the client packages and `@deepseek-ai/cordis@^4.2.0` the snapshot reads
 through. The 0.1.2 rc line removed the old `dsh-client-runtime` browser runtime:
 the client now runs on the Cordis `Context` augmented by the shell baseline
 renderer (`dsh-client-ui-renderer` → `ctx.slots`), `dsh-client-store`
 (`defineStore`), `dsh-client-locale` (`ctx.locale`), and `dsh-api-remotes`
-(`ctx.remote`). The service reads Cordis internals (`root.registry`,
+(`ctx.remote`). The service reads Cordis internals (`ctx[Context.root].registry`,
 `root.reflect.store`, fiber fields) to observe the assembly itself — those
 surfaces are deliberately not part of the stable public API, so pick a plugin
 version whose target DSH matches your harness, and verify the installed harness
@@ -168,7 +168,7 @@ stays on the newest line; installing the exact version from the row is always
 a safe choice.
 
 Releases declare their line in `engines.dsh` (for example
-`>=0.2.2-rc.1 <0.2.3-0`). The harness evaluates that one range on its own, so a
+`>=0.3.0-rc.1 <0.3.1-0`). The harness evaluates that one range on its own, so a
 caret range cannot accidentally admit the next line's stable release;
 `peerDependencies` document the packages the build compiles against. The table
 lists every maintained line's releases; the row for the current `package.json`
@@ -188,6 +188,7 @@ version is the current release, and rows below it came from a compat branch.
 | `0.9.0` | `0.2.1-rc.2` | Breaking: the model tool is renamed `graph_render` — the dotted `graph.render` was rejected by the provider (`INVALID_REQUEST`) and broke every session. Also stops the mass opacity transition that flashed the desktop window, and gives each node a subtle fill (`#f1f3f5`) so it reads as a pill instead of a bare outline. |
 | `0.9.1` | `0.2.2-rc.1` | DSH compat: the installed harness moved to rc `0.2.2`, whose `@deepseek-ai/cordis` is now `4.1.0`. Cordis `4.1.0` reworked its internals: `Fiber.store` (the inject snapshot) was renamed to `Fiber.committed`, and `Impl` dropped its `fiber` field (the provider fiber now lives at `Impl.ctx.fiber`). `snapshot()` was updated to both; the only other change is the peer/dev refresh onto the `0.2.2-rc.1` / `cordis@^4.1.0` line. |
 | `0.9.2` | `0.2.1-rc.5` | Compat line re-validation (`compat/dsh-0.2.1.x`): the 0.2.1 line's later rcs audited (additive client changes only) and validated end to end with `scripts/validate-dsh.mjs`; no code change, peers refreshed to `^0.2.1-rc.5`, published under the `dsh-0.2.1` tag so `latest` stays on the newest line. |
+| `0.9.3` | `0.3.0-rc.1` | DSH compat: the 0.3.0 line moved `@deepseek-ai/cordis` to `4.2.0`, which removes `ctx.root` (now `ctx[Context.root]`); the Web/Desktop client runs React 19.3, so the client compiles against `@types/react` 19 and the two DOM ref props widen to `RefObject<T | null>`. Peers/dev refreshed onto the `0.3.0-rc.1` / `cordis@^4.2.0` line; `engines.dsh` tightened to `>=0.3.0-rc.1 <0.3.1-0` (0.9.1 no longer admits the 0.3 line). |
 
 ## Known Limitations
 

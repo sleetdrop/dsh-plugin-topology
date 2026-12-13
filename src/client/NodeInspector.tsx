@@ -155,7 +155,7 @@ export function NodeInspector({
     edgeCount: number,
     allRows: readonly RowView[],
     rows: readonly RowView[],
-    listRef: RefObject<HTMLDivElement>,
+    listRef: RefObject<HTMLDivElement | null>,
     emptyLabel: string,
   ): ReactNode => {
     const active = direction === sectionDirection

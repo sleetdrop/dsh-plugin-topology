@@ -10,7 +10,7 @@
  * provider is reported as unresolved instead of a dangling edge.
  *
  * The deep reads here reach into Cordis internals that are not part of its
- * stable public API (`root.registry`, `root.reflect.store`, fiber fields).
+ * stable public API (`ctx[Context.root].registry`, `root.reflect.store`, fiber fields).
  * They are gated on a pinned `@deepseek-ai/cordis` peer range (see README
  * "Compatibility"); a Cordis that reshapes these surfaces breaks this
  * projection instead of degrading silently.
@@ -71,7 +71,7 @@ export class PluginTopologyService extends TypertRemoteService {
    * @returns a JSON-safe bipartite graph of plugins and services.
    */
   snapshot(): TopologyGraph {
-    const root = this.ctx.root
+    const root = this.ctx[Context.root]
     const nodes: TopologyNode[] = []
     const edges: TopologyEdge[] = []
     const unresolved: UnresolvedDependency[] = []
