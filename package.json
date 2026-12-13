@@ -74,7 +74,7 @@
     "clean": "node -e \"require('node:fs').rmSync('lib',{recursive:true,force:true})\"",
     "build": "pnpm run clean && tsc && tsdown",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "tsc -p tsconfig.test.json && node --test 'lib-test/test/*.test.js'",
+    "test": "tsc -p tsconfig.test.json && node --test lib-test/test/*.test.js",
     "check": "pnpm run typecheck && pnpm run build && pnpm run test && pnpm run check:drift",
     "check:drift": "node scripts/check-lib-orphans.mjs && node scripts/check-client-externals.mjs && node scripts/check-css-tokens.mjs && node scripts/check-graph-classes.mjs && node scripts/check-tool-names.mjs && node scripts/check-pack.mjs && node scripts/check-compat.mjs",
     "check:lib": "node scripts/check-lib-orphans.mjs",

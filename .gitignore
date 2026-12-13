@@ -1,7 +1,7 @@
 node_modules/
-lib/
-lib-test/
-dist/
+/lib/
+/lib-test/
+/dist/
 .pnpm-store/
 *.tgz
 .DS_Store
