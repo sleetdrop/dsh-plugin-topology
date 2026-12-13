@@ -86,6 +86,7 @@ export type PluginTopologyLocaleKey =
   | 'missingServiceNoProvider'
   | 'missingServiceWaiting'
   | 'missingServiceIdle'
+  | 'idleServices'
   | 'startupOrder'
   | 'startupSelected'
   | 'startupDependency'
@@ -177,6 +178,7 @@ export const en: Record<PluginTopologyLocaleKey, string> = {
   missingServiceNoProvider: 'no provider',
   missingServiceWaiting: 'not running',
   missingServiceIdle: 'idle mount',
+  idleServices: 'Idle services',
   startupOrder: 'Startup order',
   startupSelected: 'selected',
   startupDependency: 'dependency',
@@ -269,6 +271,7 @@ export const zh: Record<PluginTopologyLocaleKey, string> = {
   missingServiceNoProvider: '无 provider',
   missingServiceWaiting: '未运行',
   missingServiceIdle: '空闲挂载',
+  idleServices: '空闲服务',
   startupOrder: '创建顺序',
   startupSelected: '选中',
   startupDependency: '依赖',

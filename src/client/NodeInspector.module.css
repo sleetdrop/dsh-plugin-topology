@@ -917,3 +917,11 @@
 .missingRowIdle {
   color: var(--dsw-alias-label-secondary, #61666b);
 }
+
+.missingIdle {
+  background: var(--dsw-alias-bg-layer-2, #ffffff);
+}
+
+.missingTitleIdle {
+  color: var(--dsw-alias-label-secondary, #61666b);
+}

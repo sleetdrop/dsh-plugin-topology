@@ -133,6 +133,42 @@ describe('missingServices', () => {
   it('returns empty for a fully resolved plugin', () => {
     assert.deepEqual(missingServices(analysis, ['p:30']), [])
   })
+
+  it('merges identical services across merged members and lists idle rows last', () => {
+    const withIdle: TopologyAnalysis = {
+      ...analysis,
+      graph: {
+        ...analysis.graph,
+        unresolved: [
+          ...analysis.graph.unresolved,
+          { plugin: 'p:20', service: 'execHosts', state: 'PENDING', kind: 'idle' },
+          { plugin: 'p:30', service: 'execHosts', state: 'PENDING', kind: 'idle' },
+        ],
+      },
+    }
+    const rows = missingServices(withIdle, ['p:20', 'p:30'])
+    assert.deepEqual(rows.map(row => row.service), ['missing-a', 'missing-b', 'execHosts'])
+    const idle = rows.at(-1)
+    assert.equal(idle?.kind, 'idle')
+    assert.equal(idle?.count, 2)
+  })
+
+  it('keeps the worst state when merging the same service across members', () => {
+    const mixed: TopologyAnalysis = {
+      ...analysis,
+      graph: {
+        ...analysis.graph,
+        unresolved: [
+          { plugin: 'p:20', service: 'missing-a', state: 'ACTIVE', kind: 'missing' },
+          { plugin: 'p:30', service: 'missing-a', state: 'FAILED', kind: 'missing' },
+        ],
+      },
+    }
+    const rows = missingServices(mixed, ['p:20', 'p:30'])
+    assert.equal(rows.length, 1)
+    assert.equal(rows[0]?.state, 'FAILED')
+    assert.equal(rows[0]?.count, 2)
+  })
 })
 
 describe('diagnose', () => {

@@ -54,6 +54,8 @@ export interface MissingService {
   readonly service: string
   readonly state: PluginState
   readonly kind: UnresolvedKind
+  /** How many selected instances declare this service (merged groups). */
+  readonly count: number
 }
 
 export type FindingKind =
@@ -125,6 +127,16 @@ export function inspectService(analysis: TopologyAnalysis, id: string): ServiceI
   }
 }
 
+/** Display severity order; lower ranks are worse. Matches the inspector model. */
+const STATE_SEVERITY: Record<PluginState, number> = {
+  FAILED: 0,
+  PENDING: 1,
+  LOADING: 2,
+  ACTIVE: 3,
+  UNLOADING: 4,
+  DISPOSED: 5,
+}
+
 /** The unresolved injects of a selected node (merged members included). */
 export function missingServices(
   analysis: TopologyAnalysis,
@@ -132,15 +144,28 @@ export function missingServices(
 ): MissingService[] {
   const wanted = new Set(pluginIds)
   const plugins = pluginIndex(analysis)
-  return analysis.graph.unresolved
-    .filter((dep: UnresolvedDependency) => wanted.has(dep.plugin))
-    .map((dep) => {
-      const plugin = plugins.get(dep.plugin)
-      if (plugin === undefined) return null
-      return { plugin, service: dep.service, state: dep.state, kind: dep.kind }
-    })
-    .filter((row): row is MissingService => row !== null)
-    .sort((a, b) => a.service.localeCompare(b.service))
+  // A merged render node selects several instances; the same service declared
+  // by each of them is one row with an instance count, not N identical rows.
+  const groups = new Map<string, { plugin: PluginNode; service: string; state: PluginState; kind: UnresolvedKind; count: number }>()
+  for (const dep of analysis.graph.unresolved as readonly UnresolvedDependency[]) {
+    if (!wanted.has(dep.plugin)) continue
+    const plugin = plugins.get(dep.plugin)
+    if (plugin === undefined) continue
+    const key = `${dep.service}\u0000${dep.kind}`
+    const existing = groups.get(key)
+    if (existing !== undefined) {
+      existing.count += 1
+      // Same service and kind across merged instances may still differ in
+      // state; keep the worst so a FAILED member is never hidden.
+      if (STATE_SEVERITY[dep.state] < STATE_SEVERITY[existing.state]) existing.state = dep.state
+      continue
+    }
+    groups.set(key, { plugin, service: dep.service, state: dep.state, kind: dep.kind, count: 1 })
+  }
+  const rank = { missing: 0, waiting: 1, idle: 2 } as const
+  return [...groups.values()].sort(
+    (a, b) => rank[a.kind] - rank[b.kind] || a.service.localeCompare(b.service),
+  )
 }
 
 /** Minimal 0.7.0 findings: missing providers and service bus factors. */
