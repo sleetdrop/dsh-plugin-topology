@@ -140,7 +140,7 @@ export function NodeInspector({
     )
   }
 
-  const { node, unresolved, members } = resolved
+  const { node, unresolved, idle, members } = resolved
   const memberIds = members.map(member => member.id)
   const missing = missingServices(analysis, memberIds)
   // Timeline roles/edges use the raw instance ids; merged SVG nodes (`m:N`)
@@ -287,6 +287,9 @@ export function NodeInspector({
           {unresolved > 0 && (
             <span className={css.unresolvedBadge}>{t('popoverUnresolved')} {unresolved}</span>
           )}
+          {idle > 0 && (
+            <span className={css.idleBadge} title={t('popoverIdle')}>{t('popoverIdle')} {idle}</span>
+          )}
         </div>
         {node.source !== undefined && (
           <div className={css.sourceRow}>
@@ -330,10 +333,12 @@ export function NodeInspector({
           </div>
           <div className={css.missingList}>
             {missing.map(row => (
-              <div className={css.missingRow} key={`${row.plugin.id}:${row.service}`}>
+              <div className={row.kind === 'idle' ? `${css.missingRow} ${css.missingRowIdle}` : css.missingRow} key={`${row.plugin.id}:${row.service}`}>
                 <span className={css.missingName}>{row.service}</span>
                 <span className={stateBadgeClass(row.state)}>{row.state}</span>
-                <span className={css.missingHint}>{t('missingServiceNoProvider')}</span>
+                <span className={css.missingHint}>
+                  {t(row.kind === 'missing' ? 'missingServiceNoProvider' : row.kind === 'waiting' ? 'missingServiceWaiting' : 'missingServiceIdle')}
+                </span>
               </div>
             ))}
           </div>

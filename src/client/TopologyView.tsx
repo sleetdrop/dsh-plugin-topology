@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Button, IconChevronDownOutlineRegular, IconDownloadOutlineRegular, Menu, MenuItemButton } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { PluginNode, Rankdir, RenderFormat, TopologyAnalysis } from '../types.ts'
+import type { PluginNode, Rankdir, RenderFormat, TopologyAnalysis, UnresolvedKind } from '../types.ts'
 import type { SnapshotSelectorHook } from '@deepseek-ai/dsh-client-ui-slots'
 import type { PluginTopologyLocaleKey } from './locales.ts'
 import {
@@ -57,11 +57,19 @@ const DOWNLOAD_FORMATS: ReadonlyArray<{ format: RenderFormat; labelKey: 'downloa
  */
 function metricRows(analysis: TopologyAnalysis, t: TopologyViewProps['t']): readonly MetricRow[] {
   const m = analysis.graphMetrics
-  const unresolved = analysis.graph.unresolved.length
+  const entries = analysis.graph.unresolved
+  // "Unresolved" is the defect signal: a provider is missing, or the plugin has
+  // no ACTIVE instance and is not running. Idle scoped mounts (an agent preset
+  // or optional-service follower whose plugin already runs elsewhere) are a
+  // normal lifecycle state and are reported separately.
+  const unresolved = entries.filter(dep => dep.kind !== 'idle').length
+  const idle = entries.length - unresolved
+  const any = entries.length > 0
   return [
     { label: t('metricPlugins'), value: String(m.nodeCount) },
     { label: t('metricDependencies'), value: String(m.edgeCount) },
-    { label: t('metricUnresolved'), value: String(unresolved), warning: unresolved > 0, expandable: unresolved > 0 },
+    { label: t('metricUnresolved'), value: String(unresolved), warning: unresolved > 0, expandable: any },
+    { label: t('metricIdle'), value: String(idle), expandable: idle > 0 },
     { label: t('metricDensity'), value: m.density.toFixed(3) },
     { label: t('metricWeakComponents'), value: String(m.weaklyConnectedComponents) },
     { label: t('metricDiameter'), value: String(m.diameter) },
@@ -89,8 +97,11 @@ interface UnresolvedRow {
   readonly label: string
   readonly plugin: string
   readonly state: string
+  readonly kind: UnresolvedKind
   readonly reasons: readonly string[]
 }
+
+const KIND_RANK: Record<UnresolvedKind, number> = { missing: 0, waiting: 1, idle: 2 }
 
 /** Group unresolved dependencies per plugin. */
 function unresolvedRows(analysis: TopologyAnalysis): readonly UnresolvedRow[] {
@@ -100,7 +111,7 @@ function unresolvedRows(analysis: TopologyAnalysis): readonly UnresolvedRow[] {
       .map(node => [node.id, node.label] as const),
   )
   const collapsed = new Map(analysis.collapsed.nodes.map(node => [node.id, node] as const))
-  const groups = new Map<string, { id: string; label: string; plugin: string; state: string; reasons: string[] }>()
+  const groups = new Map<string, { id: string; label: string; plugin: string; state: string; kind: UnresolvedKind; reasons: string[] }>()
   for (const dep of analysis.graph.unresolved) {
     let group = groups.get(dep.plugin)
     if (group === undefined) {
@@ -110,20 +121,26 @@ function unresolvedRows(analysis: TopologyAnalysis): readonly UnresolvedRow[] {
         label: name,
         plugin: `${name} [${dep.plugin.replace(/^p:/, '')}]`,
         state: dep.state,
+        kind: dep.kind,
         reasons: [],
       }
       groups.set(dep.plugin, group)
+    } else if (KIND_RANK[dep.kind] < KIND_RANK[group.kind]) {
+      group.kind = dep.kind
     }
     group.reasons.push(dep.service)
   }
-  return [...groups.values()].map(group => ({
-    key: group.id,
-    id: group.id,
-    label: group.label,
-    plugin: group.plugin,
-    state: group.state,
-    reasons: group.reasons,
-  }))
+  return [...groups.values()]
+    .map(group => ({
+      key: group.id,
+      id: group.id,
+      label: group.label,
+      plugin: group.plugin,
+      state: group.state,
+      kind: group.kind,
+      reasons: group.reasons,
+    }))
+    .sort((a, b) => KIND_RANK[a.kind] - KIND_RANK[b.kind] || a.plugin.localeCompare(b.plugin))
 }
 
 /** The global plugin-topology page: host page chrome, metrics, graph and inspector. */
@@ -538,13 +555,14 @@ export function TopologyView({ useStore, actions, analyze, render, t }: Topology
                     <thead>
                       <tr>
                         <th scope="col" className={css.unresolvedColPlugin}>{t('unresolvedPlugin')}</th>
+                        <th scope="col" className={css.unresolvedColState}>{t('unresolvedKind')}</th>
                         <th scope="col" className={css.unresolvedColState}>{t('unresolvedState')}</th>
                         <th scope="col">{t('unresolvedService')}</th>
                       </tr>
                     </thead>
                     <tbody>
                       {unresolvedRows(state.analysis).map(row => (
-                        <tr key={row.key}>
+                        <tr key={row.key} className={row.kind === 'idle' ? css.unresolvedRowIdle : undefined}>
                           <td className={css.unresolvedPlugin}>
                             <button
                               type="button"
@@ -554,6 +572,11 @@ export function TopologyView({ useStore, actions, analyze, render, t }: Topology
                             >
                               {row.plugin}
                             </button>
+                          </td>
+                          <td className={css.unresolvedState}>
+                            <span className={row.kind === 'idle' ? css.kindIdle : row.kind === 'waiting' ? css.kindWaiting : css.kindMissing}>
+                              {t(row.kind === 'idle' ? 'kindIdle' : row.kind === 'waiting' ? 'kindWaiting' : 'kindMissing')}
+                            </span>
                           </td>
                           <td className={css.unresolvedState}>{row.state}</td>
                           <td className={css.unresolvedService}>{row.reasons.join(' · ')}</td>
@@ -572,6 +595,10 @@ export function TopologyView({ useStore, actions, analyze, render, t }: Topology
               <span className={css.legendItem}>
                 <span className={`${css.legendSwatch} ${css.legendUnresolvedBox}`} aria-hidden />
                 {t('legendUnresolved')}
+              </span>
+              <span className={css.legendItem}>
+                <span className={`${css.legendSwatch} ${css.legendIdleBox}`} aria-hidden />
+                {t('legendIdle')}
               </span>
               <span className={css.legendItem}>
                 <code className={css.legendIdSample}>PluginName[m,n…]</code>

@@ -55,8 +55,8 @@ const analysis: TopologyAnalysis = {
     nodes: [...plugins, ...services],
     edges: graphEdges,
     unresolved: [
-      { plugin: 'p:20', service: 'missing-a', state: 'ACTIVE' },
-      { plugin: 'p:20', service: 'missing-b', state: 'ACTIVE' },
+      { plugin: 'p:20', service: 'missing-a', state: 'ACTIVE', kind: 'missing' },
+      { plugin: 'p:20', service: 'missing-b', state: 'ACTIVE', kind: 'missing' },
     ],
   },
   collapsed: {

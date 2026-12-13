@@ -123,12 +123,28 @@ export class PluginTopologyService extends TypertRemoteService {
       }
     }
 
+    // A waiting fiber is only idle when the same plugin already runs somewhere
+    // else. Optional-service followers (`ctx.inject(['execHosts'], …)` in DSH's
+    // tools) mount one such child per scope and stay PENDING until their scope
+    // needs the service; a plugin with no ACTIVE instance is genuinely stopped.
+    const activeLabels = new Set<string>()
+    for (const fiber of fiberIds.keys()) {
+      if (fiberStateName(fiber.state as number) === 'ACTIVE') activeLabels.add(fiber.name)
+    }
+
     // Inject edges, or unresolved declarations for dependencies with no active provider.
     for (const [fiber, id] of fiberIds) {
+      const state = fiberStateName(fiber.state as number)
+      // A disposed or unloading fiber is gone; its lingering inject map is not a signal.
+      if (state === 'DISPOSED' || state === 'UNLOADING') continue
+      const waiting = state === 'PENDING' || state === 'LOADING'
       for (const name of Object.keys(fiber.inject)) {
         const impl = fiber.committed?.[name]
         if (impl === undefined) {
-          unresolved.push({ plugin: id, service: name, state: fiberStateName(fiber.state as number) })
+          const kind = waiting
+            ? activeLabels.has(fiber.name) ? 'idle' : 'waiting'
+            : 'missing'
+          unresolved.push({ plugin: id, service: name, state, kind })
           continue
         }
         const serviceId = implIds.get(impl)

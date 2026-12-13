@@ -34,9 +34,9 @@ Graph-theory follow-ups (impact, SPOF, DAG layers, reduction, diff) are 0.7.x.
 
 ## Node coloring by fiber state
 
-The snapshot already captures every fiber's lifecycle state (`ACTIVE`,
-`FAILED`, `PENDING`, `DISPOSED`, …), but the SVG currently colors only
-unresolved dependencies (red stroke). Color nodes by state instead:
+The snapshot captures every fiber's lifecycle state (`ACTIVE`, `FAILED`,
+`PENDING`, `DISPOSED`, …). 0.10.0 colors real gaps red and idle PENDING mounts
+dashed; the remaining step is state-driven fills:
 
 - `FAILED` — red fill
 - `DISPOSED` — gray, dashed border

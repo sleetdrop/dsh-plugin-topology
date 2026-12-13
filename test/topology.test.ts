@@ -160,10 +160,25 @@ describe('renderDot', () => {
 
   it('marks plugins with an unresolved dependency in red', () => {
     const base = buildGraph([['app', 'db']])
-    const graph: TopologyGraph = { ...base, unresolved: [{ plugin: 'app', service: 'missing', state: 'PENDING' }] }
+    const graph: TopologyGraph = { ...base, unresolved: [{ plugin: 'app', service: 'missing', state: 'PENDING', kind: 'waiting' }] }
     const dot = renderDot(analyzeGraph(graph), 'TB')
     assert.ok(dot.includes('"app" [id="node-app", label="app[app]", color="#ec1313", fontcolor="#ec1313", penwidth=1.5]'))
     assert.ok(dot.includes('"db" [id="node-db", label="db[db]"]'))
+  })
+
+  it('renders idle scoped mounts as dashed and neutral, not red', () => {
+    const base = buildGraph([['app', 'db']])
+    const graph: TopologyGraph = { ...base, unresolved: [{ plugin: 'app', service: 'execHosts', state: 'PENDING', kind: 'idle' }] }
+    const dot = renderDot(analyzeGraph(graph), 'TB')
+    assert.ok(dot.includes('style="filled,dashed"'))
+    assert.ok(!dot.includes('#ec1313'))
+  })
+
+  it('includes the classified unresolved list in the JSON document', () => {
+    const base = buildGraph([['app', 'db']])
+    const graph: TopologyGraph = { ...base, unresolved: [{ plugin: 'app', service: 'execHosts', state: 'PENDING', kind: 'idle' }] }
+    const doc = JSON.parse(renderJson(analyzeGraph(graph)))
+    assert.deepEqual(doc.unresolved, [{ plugin: 'app', service: 'execHosts', state: 'PENDING', kind: 'idle' }])
   })
 
   it('renders only the connected plugins and moves isolated ones to a separate graph', () => {

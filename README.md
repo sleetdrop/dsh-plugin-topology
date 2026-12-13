@@ -13,7 +13,7 @@ One installable bundle ships three surfaces:
 - **host tool** (`@sleetdrop/dsh-plugin-topology/tool`): the model-facing
   `graph_render` tool, registering on `ctx.tools`.
 - **browser surface** (`dsh.client`): a global page reachable from the sidebar's
-  panel list that renders the graph, metrics, legend, unresolved-dependency log,
+  panel list that renders the graph, metrics, legend, resolved/idle dependency log,
   and pan/zoom + format downloads.
 
 ## Install
@@ -52,7 +52,7 @@ produce a shareable artifact. Use `json` to inspect or analyze the assembly.
 ## Screenshots
 
 The page renders the live plugin/service topology as a zoomable Graphviz
-graph, with metrics, a color legend, and an unresolved-dependency table. The
+graph, with metrics, a color legend, and a dependency-health table that separates real gaps from idle mounts. The
 same view is localized through the harness locale dictionaries:
 
 - [Chinese (zh_CN)](docs/screenshots/panel-zh_CN.png)
@@ -111,13 +111,18 @@ into the export — a downloaded SVG still opens clean in any viewer.
   blink twice at a 500ms cursor interval when the selection changes (disabled
   under reduced motion).
 - **Color language**: red is reserved for real failures (FAILED, missing or
-  unresolved providers) and the node/table outline that flags them. ACTIVE is
+  waiting providers with no ACTIVE instance) and the node/table outline that
+  flags them; idle PENDING mounts get a dashed neutral outline. ACTIVE is
   green, FAILED red, LOADING/UNLOADING blue, PENDING neutral; indigo means
   dependency (upstream) and ochre means dependent (downstream); creation order
   is the timeline's x-axis, so later dependencies need no separate state or
-  colour. Cordis deferred loading is normal, not an error.
-- **Unresolved rows**: the unresolved table's plugin cell locates the node and
-  opens the same inspector.
+  colour. Cordis deferred loading is normal, not an error — that is why idle
+  mounts are reported apart from unresolved dependencies.
+- **Dependency health rows**: the table separates `missing` (an ACTIVE/FAILED
+  fiber with no provider), `waiting` (a PENDING plugin with no ACTIVE instance)
+  and `idle` (a PENDING scoped mount whose plugin already runs elsewhere — the
+  normal form of an optional-service follower such as an execution host). Idle
+  rows are muted, not red; the plugin cell still locates the node.
 
 Degree counts are read from the rendered SVG rather than the raw snapshot, so a
 merged node reports the edges actually drawn after the projection collapses
@@ -189,6 +194,7 @@ version is the current release, and rows below it came from a compat branch.
 | `0.9.1` | `0.2.2-rc.1` | DSH compat: the installed harness moved to rc `0.2.2`, whose `@deepseek-ai/cordis` is now `4.1.0`. Cordis `4.1.0` reworked its internals: `Fiber.store` (the inject snapshot) was renamed to `Fiber.committed`, and `Impl` dropped its `fiber` field (the provider fiber now lives at `Impl.ctx.fiber`). `snapshot()` was updated to both; the only other change is the peer/dev refresh onto the `0.2.2-rc.1` / `cordis@^4.1.0` line. |
 | `0.9.2` | `0.2.1-rc.5` | Compat line re-validation (`compat/dsh-0.2.1.x`): the 0.2.1 line's later rcs audited (additive client changes only) and validated end to end with `scripts/validate-dsh.mjs`; no code change, peers refreshed to `^0.2.1-rc.5`, published under the `dsh-0.2.1` tag so `latest` stays on the newest line. |
 | `0.9.3` | `0.3.0-rc.1` | DSH compat: the 0.3.0 line moved `@deepseek-ai/cordis` to `4.2.0`, which removes `ctx.root` (now `ctx[Context.root]`); the Web/Desktop client runs React 19.3, so the client compiles against `@types/react` 19 and the two DOM ref props widen to `RefObject<T | null>`. Peers/dev refreshed onto the `0.3.0-rc.1` / `cordis@^4.2.0` line; `engines.dsh` tightened to `>=0.3.0-rc.1 <0.3.1-0` (0.9.1 no longer admits the 0.3 line). |
+| `0.10.0` | `0.3.0-rc.1` | Dependency-health model: unresolved entries are classified `missing` (no provider for an ACTIVE/FAILED fiber), `waiting` (a PENDING plugin with no ACTIVE instance) and `idle` (a PENDING scoped mount whose plugin runs elsewhere — the normal form of an optional-service follower such as `execHosts`). The metric strip, table, inspector badges, Graphviz styling and JSON export all separate idle mounts from real gaps. No DSH peer change. |
 
 ## Known Limitations
 

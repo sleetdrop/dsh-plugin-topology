@@ -15,6 +15,7 @@ import type {
   ServiceNode,
   TopologyAnalysis,
   UnresolvedDependency,
+  UnresolvedKind,
 } from './types.ts'
 
 /** Single-provider services with at least this many consumers are critical. */
@@ -52,6 +53,7 @@ export interface MissingService {
   readonly plugin: PluginNode
   readonly service: string
   readonly state: PluginState
+  readonly kind: UnresolvedKind
 }
 
 export type FindingKind =
@@ -135,7 +137,7 @@ export function missingServices(
     .map((dep) => {
       const plugin = plugins.get(dep.plugin)
       if (plugin === undefined) return null
-      return { plugin, service: dep.service, state: dep.state }
+      return { plugin, service: dep.service, state: dep.state, kind: dep.kind }
     })
     .filter((row): row is MissingService => row !== null)
     .sort((a, b) => a.service.localeCompare(b.service))
@@ -149,13 +151,21 @@ export function diagnose(analysis: TopologyAnalysis): Finding[] {
   for (const dep of analysis.graph.unresolved) {
     const plugin = plugins.get(dep.plugin)
     if (plugin === undefined) continue
+    // Idle scoped mounts are the normal form of an optional-service follower
+    // (`ctx.inject(["execHosts"], …)`): the plugin already runs elsewhere, so
+    // this instance waiting is not a finding.
+    if (dep.kind === 'idle') continue
     findings.push({
       kind: 'missing-provider',
-      severity: plugin.state === 'ACTIVE' ? 'error' : 'warn',
+      severity: dep.kind === 'missing' ? 'error' : 'warn',
       subject: { kind: 'plugin', id: plugin.id, label: plugin.label },
-      message: `${plugin.label} injects "${dep.service}" but no active provider exists`,
+      message: dep.kind === 'missing'
+        ? `${plugin.label} injects "${dep.service}" but no active provider exists`
+        : `${plugin.label} is waiting for "${dep.service}" and has no active instance`,
       evidence: [`plugin state: ${plugin.state}`, `missing service: ${dep.service}`],
-      suggestion: `Install or boot the provider for "${dep.service}"; verify the inject name.`,
+      suggestion: dep.kind === 'missing'
+        ? `Install or boot the provider for "${dep.service}"; verify the inject name.`
+        : `Start ${plugin.label}; check why no instance of it is active.`,
     })
   }
 
