@@ -25,7 +25,10 @@ prose shell.
   exposes neither ([patterns](https://github.com/jlevy/tbd/blob/f356208dc54b0fd3649b1d2f366a18f63460f9b4/packages/tbd/docs/guidelines/electron-app-development-patterns.md),
   [lesson](https://github.com/daintreehq/daintree/blob/f4d6978b88e48d40c9fbab5ea49c67ceb21e8131/.lessons/8786.md)).
   A spawned process cannot be assumed to die with its parent.
-- A stale pid may have been reused, and signalling it is unrecoverable.
+- A stale pid may have been reused, and signalling it is unrecoverable. A pid
+  therefore never identifies a process on its own; identity is the record's
+  `startedAt` against the process start time, which needs one OS adapter and is
+  unverifiable when that adapter cannot answer.
 - DSH hooks exist but need a per-profile install with exact-version peers
   ([guide](https://raw.githubusercontent.com/sandbaseai/deepseek-harness-handbook/refs/heads/main/docs/en/plugin-development/install-claude-code-hooks-bridge.md)),
   so a repository cannot rely on them. CI is the guarantee.
@@ -35,27 +38,34 @@ prose shell.
 
 ## Instance records
 
-A record states intent, not life. Liveness is derived on every read:
+A record states intent, not life. The endpoint and the recorded process are two
+independent observations, and neither alone authorizes a signal:
 
-| pid | recorded URL | state | action |
+| endpoint | recorded process | state | action |
 | --- | --- | --- | --- |
-| alive | HTTP reply in 2 s | **live** | `down` may stop it |
-| alive | TCP accepts, no reply in 2 s | **hung** | `down --force` escalates TERM → KILL |
-| alive | connection refused | **unknown** — pid may be reused | drop the record, **never signal** |
-| dead | any | **stale** | drop the record; the port is already free |
+| answers | start time matches `startedAt` | **live** | `down` may stop it |
+| answers | mismatched, unverifiable, or dead | **orphaned** | keep the record, report, **never signal** |
+| silent | start time matches `startedAt` | **hung** | `down --force` escalates TERM → KILL |
+| silent | mismatched or unverifiable | **unknown** | drop the record, **never signal** |
+| silent | dead | **stale** | drop the record |
 
-- Only a live or hung port blocks `up`; a record never does.
-- Signal only live or hung. An ambiguous record is deleted, not acted on.
+- Signal only live or hung. Unverifiable identity is never a licence to signal.
+- Only live or hung states block `up`. An orphaned record blocks nothing — it is not
+  ours to manage — but it is kept, because deleting it would hide the very leak
+  this exists to surface. It clears with `--forget` after a human looks.
 - No heartbeat and no supervisor: the writer is exactly the process that gets
-  force-quit, and the port proves what matters.
-- Stop by process group, then confirm by port; if the URL still answers, signal
-  the recorded pid. This removes any need to know whether `dsh` detached itself.
+  force-quit.
+- Stop by process group, then confirm by port. While identity still holds, a
+  surviving port means the recorded pid can be signalled directly, which
+  removes any need to know whether `dsh` detached itself.
 - A boot that reports no URL is killed the same way and leaves no record.
 
 ## Work
 
-1. `scripts/instance.mjs` — `up` / `ls` / `down`, run record, port probe. This
-   closes the incident class; 2–4 are hardening.
+1. `scripts/instance.mjs` plus `scripts/lib/proc.mjs` — `up` / `ls` / `down`,
+   run record, port probe, and the start-time identity check with one backend
+   per OS and `null` when unavailable. This closes the incident class; 2–4 are
+   hardening.
 2. Portability lint — fenced blocks carry a language tag; `ps` / `lsof` confined
    to one adapter.
 3. Three-OS `tooling` CI job — makes "cross-platform" a checked property.
