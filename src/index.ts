@@ -127,9 +127,28 @@ export class PluginTopologyService extends TypertRemoteService {
     // else. Optional-service followers (`ctx.inject(['execHosts'], …)` in DSH's
     // tools) mount one such child per scope and stay PENDING until their scope
     // needs the service; a plugin with no ACTIVE instance is genuinely stopped.
-    const activeLabels = new Set<string>()
+    // Identity is the owning plugin's Cordis runtime record (one per plugin
+    // callback), not the display name: two distinct plugins may share a name.
+    // Anonymous follower callbacks (`ctx.inject(deps, fn)`) have no runtime
+    // name, so they inherit the nearest named ancestor's identity — that is the
+    // plugin whose optional service they follow.
+    const entryName = (fiber: Fiber): string | undefined =>
+      (fiber as unknown as { entry?: { options?: { name?: string } } }).entry?.options?.name
+    const ownerIdentity = (fiber: Fiber): object | string => {
+      let current: Fiber | null = fiber
+      while (current !== null) {
+        // A Loader entry names the module that owns this fiber; its anonymous
+        // followers inherit that module identity.
+        const name = entryName(current)
+        if (name !== undefined) return `entry:${name}`
+        if (current.runtime !== null && current.runtime.name !== undefined) return current.runtime
+        current = current.parent.fiber ?? null
+      }
+      return fiber.runtime ?? fiber
+    }
+    const activeRuntimes = new Set<object | string>()
     for (const fiber of fiberIds.keys()) {
-      if (fiberStateName(fiber.state as number) === 'ACTIVE') activeLabels.add(fiber.name)
+      if (fiberStateName(fiber.state as number) === 'ACTIVE') activeRuntimes.add(ownerIdentity(fiber))
     }
 
     // Inject edges, or unresolved declarations for dependencies with no active provider.
@@ -142,7 +161,7 @@ export class PluginTopologyService extends TypertRemoteService {
         const impl = fiber.committed?.[name]
         if (impl === undefined) {
           const kind = waiting
-            ? activeLabels.has(fiber.name) ? 'idle' : 'waiting'
+            ? activeRuntimes.has(ownerIdentity(fiber)) ? 'idle' : 'waiting'
             : 'missing'
           unresolved.push({ plugin: id, service: name, state, kind })
           continue
