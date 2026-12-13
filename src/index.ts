@@ -127,11 +127,11 @@ export class PluginTopologyService extends TypertRemoteService {
     // else. Optional-service followers (`ctx.inject(['execHosts'], …)` in DSH's
     // tools) mount one such child per scope and stay PENDING until their scope
     // needs the service; a plugin with no ACTIVE instance is genuinely stopped.
-    // Identity is the owning plugin's Cordis runtime record (one per plugin
-    // callback), not the display name: two distinct plugins may share a name.
-    // Anonymous follower callbacks (`ctx.inject(deps, fn)`) have no runtime
-    // name, so they inherit the nearest named ancestor's identity — that is the
-    // plugin whose optional service they follow.
+    // Identity is the owning plugin, not the display name (two distinct
+    // plugins may share one): the nearest Loader entry's module name, else the
+    // nearest named Cordis runtime. Anonymous follower callbacks
+    // (`ctx.inject(deps, fn)`) have neither, so they inherit the nearest
+    // ancestor's identity — the plugin whose optional service they follow.
     const entryName = (fiber: Fiber): string | undefined =>
       (fiber as unknown as { entry?: { options?: { name?: string } } }).entry?.options?.name
     const ownerIdentity = (fiber: Fiber): object | string => {
@@ -140,15 +140,17 @@ export class PluginTopologyService extends TypertRemoteService {
         // A Loader entry names the module that owns this fiber; its anonymous
         // followers inherit that module identity.
         const name = entryName(current)
-        if (name !== undefined) return `entry:${name}`
-        if (current.runtime !== null && current.runtime.name !== undefined) return current.runtime
+        if (name !== undefined && name !== '') return `entry:${name}`
+        if (current.runtime !== null && current.runtime.name !== undefined && current.runtime.name !== '') {
+          return current.runtime
+        }
         current = current.parent.fiber ?? null
       }
       return fiber.runtime ?? fiber
     }
-    const activeRuntimes = new Set<object | string>()
+    const activeOwners = new Set<object | string>()
     for (const fiber of fiberIds.keys()) {
-      if (fiberStateName(fiber.state as number) === 'ACTIVE') activeRuntimes.add(ownerIdentity(fiber))
+      if (fiberStateName(fiber.state as number) === 'ACTIVE') activeOwners.add(ownerIdentity(fiber))
     }
 
     // Inject edges, or unresolved declarations for dependencies with no active provider.
@@ -161,7 +163,7 @@ export class PluginTopologyService extends TypertRemoteService {
         const impl = fiber.committed?.[name]
         if (impl === undefined) {
           const kind = waiting
-            ? activeRuntimes.has(ownerIdentity(fiber)) ? 'idle' : 'waiting'
+            ? activeOwners.has(ownerIdentity(fiber)) ? 'idle' : 'waiting'
             : 'missing'
           unresolved.push({ plugin: id, service: name, state, kind })
           continue

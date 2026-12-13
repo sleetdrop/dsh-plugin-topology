@@ -80,6 +80,21 @@ describe('PluginTopologyService.snapshot', () => {
     assert.equal(blocked?.kind, 'waiting')
     assert.equal(blocked?.state, 'PENDING')
   })
+
+  it('classifies an optional-service follower of a running plugin as idle', async () => {
+    const ctx = await setup()
+    await ctx.plugin({
+      name: 'follower-owner',
+      apply(inner: Context) {
+        inner.inject(['never'], () => {})
+      },
+    })
+
+    const graph = ctx.pluginTopology.snapshot()
+    const follower = graph.unresolved.find(dep => dep.service === 'never')
+    assert.equal(follower?.kind, 'idle')
+    assert.equal(follower?.state, 'PENDING')
+  })
 })
 
 describe('PluginTopologyService.analyze + render', () => {
