@@ -140,8 +140,8 @@ version on their own schedule, independent of which DSH release it targets.
 The table below maps each plugin version to the DSH release it was validated
 against, so pick the plugin version whose target DSH matches your harness.
 
-Current release targets DeepSeek Harness `0.3.0-rc.1`; the `peerDependencies`
-pin the client packages and `@deepseek-ai/cordis@^4.2.0` the snapshot reads
+Current release targets DeepSeek Harness `0.4.0-rc.1`; the `peerDependencies`
+pin the client packages and `@deepseek-ai/cordis@^4.3.0` the snapshot reads
 through. The 0.1.2 rc line removed the old `dsh-client-runtime` browser runtime:
 the client now runs on the Cordis `Context` augmented by the shell baseline
 renderer (`dsh-client-ui-renderer` → `ctx.slots`), `dsh-client-store`
@@ -173,7 +173,7 @@ stays on the newest line; installing the exact version from the row is always
 a safe choice.
 
 Releases declare their line in `engines.dsh` (for example
-`>=0.3.0-rc.1 <0.3.1-0`). The harness evaluates that one range on its own, so a
+`>=0.4.0-rc.1 <0.4.1-0`). The harness evaluates that one range on its own, so a
 caret range cannot accidentally admit the next line's stable release;
 `peerDependencies` document the packages the build compiles against. The table
 lists every maintained line's releases; the row for the current `package.json`
@@ -196,6 +196,7 @@ version is the current release, and rows below it came from a compat branch.
 | `0.9.3` | `0.3.0-rc.1` | DSH compat: the 0.3.0 line moved `@deepseek-ai/cordis` to `4.2.0`, which removes `ctx.root` (now `ctx[Context.root]`); the Web/Desktop client runs React 19.3, so the client compiles against `@types/react` 19 and the two DOM ref props widen to `RefObject<T | null>`. Peers/dev refreshed onto the `0.3.0-rc.1` / `cordis@^4.2.0` line; `engines.dsh` tightened to `>=0.3.0-rc.1 <0.3.1-0` (0.9.1 no longer admits the 0.3 line). |
 | `0.10.0` | `0.3.0-rc.1` | Dependency-health model: unresolved entries are classified `missing` (no provider for an ACTIVE/FAILED fiber), `waiting` (a PENDING plugin with no ACTIVE instance) and `idle` (a PENDING scoped mount whose plugin runs elsewhere — the normal form of an optional-service follower such as `execHosts`). The metric strip, table, inspector badges, Graphviz styling and JSON export all separate idle mounts from real gaps. No DSH peer change. |
 | `0.10.1` | `0.3.0-rc.1` | Fixes a host freeze: the idle owner-identity walk followed the root fiber's parent cycle forever when a plugin had no name or Loader entry, blocking the event loop the first time the page analyzed the assembly. The walk now carries a visited set. No DSH peer change. |
+| `0.10.2` | `0.4.0-rc.1` | DSH 0.4 compat: Cordis `4.3.0` uses colon-separated associated service keys (`remote:<namespace>`), so the plugin's no-inject lookup moves from `remote.pluginTopology` to `remote:pluginTopology`. Peers/dev refreshed onto the `0.4.0-rc.1` / `cordis@^4.3.0` line; `engines.dsh` tightened to `>=0.4.0-rc.1 <0.4.1-0`. |
 
 ## Known Limitations
 
