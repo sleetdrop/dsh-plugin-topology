@@ -272,3 +272,4 @@ each was validated against (Git tags carry a `v` prefix, npm versions do not).
 | `0.9.3` | `0.3.0-rc.1` | DSH 0.3 line compat: cordis `4.2.0` removed `ctx.root` → `ctx[Context.root]`; React 19.3 client runtime and `@types/react` 19 ref typing; peers/dev onto `0.3.0-rc.1` / `cordis@^4.2.0`; `engines.dsh` `>=0.3.0-rc.1 <0.3.1-0` |
 | `0.10.0` | `0.3.0-rc.1` | Unresolved classification (`missing`/`waiting`/`idle`): metric strip, table, inspector, DOT/SVG and JSON export separate idle scoped mounts (optional-service followers) from real gaps; no DSH peer change |
 | `0.10.1` | `0.3.0-rc.1` | Fix: owner-identity parent walk now guards the root fiber's self-cycle; an unnamed plugin could spin forever and freeze the host |
+| `0.10.2` | `0.4.0-rc.1` | DSH 0.4 line compat: Cordis `4.3.0` colon-separated associated service keys (`ctx.get('remote:pluginTopology')`); peers/dev onto `0.4.0-rc.1` / `cordis@^4.3.0`; `engines.dsh` `>=0.4.0-rc.1 <0.4.1-0` |

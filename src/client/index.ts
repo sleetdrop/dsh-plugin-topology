@@ -12,7 +12,7 @@
  * package self-mounts its `pluginTopology` Remote contribution on `ctx.remote`
  * (`$mount`), so it does not require a hand-edited host assembly contribution
  * list. The namespace is read lazily inside the page callbacks through the
- * `ctx.get('remote.pluginTopology')` no-inject read — those closures run only
+ * `ctx.get('remote:pluginTopology')` no-inject read — those closures run only
  * after the user opens the page, long after the mount settles.
  * @module @sleetdrop/dsh-plugin-topology/client
  */
@@ -71,9 +71,9 @@ export function apply(ctx: Context): void {
   // translator, so the row follows a language switch without re-registering.
   const translate = ctx.locale.bind(NS)
 
-  // Mount the package's own Remote contribution so `remote.pluginTopology`
+  // Mount the package's own Remote contribution so `remote:pluginTopology`
   // becomes a live namespace service. The namespace is read via the
-  // `ctx.get('remote.pluginTopology')` no-inject read inside the page
+  // `ctx.get('remote:pluginTopology')` no-inject read inside the page
   // callbacks, which run only after the user opens the page — long after this
   // mount has settled.
   ctx.effect(() => ctx.remote.$mount(topologyRemote).then(
@@ -87,13 +87,13 @@ export function apply(ctx: Context): void {
   const viewerStore = createTopologyViewStore()
 
   const namespaceOf = (): PluginTopologyNamespace => {
-    // No-inject read: the `remote.pluginTopology` namespace service is mounted
+    // No-inject read: the `remote:pluginTopology` namespace service is mounted
     // by this plugin's own `$mount` above, so it cannot appear in `inject`
     // (injecting a self-mounted dynamic service would deadlock — the service
     // does not exist until this plugin's apply mounts it). `ctx.get` reads the
     // store without the inject requirement; it resolves only once the mount's
     // namespace fiber is ACTIVE, which the page callbacks guarantee.
-    const namespace = ctx.get('remote.pluginTopology') as PluginTopologyNamespace | undefined
+    const namespace = ctx.get('remote:pluginTopology') as PluginTopologyNamespace | undefined
     if (namespace === undefined) {
       throw new Error('pluginTopology remote namespace is not mounted yet — reopen the page')
     }
